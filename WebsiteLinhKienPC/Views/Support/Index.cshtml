@@ -1,0 +1,95 @@
+﻿@model IEnumerable<WebsiteLinhKienPC.Models.YeuCauHoTro>
+@using WebsiteLinhKienPC.Models
+@{
+    ViewData["Title"] = "Yêu cầu Hỗ trợ & Bảo hành";
+    var myOrders = ViewBag.MyOrders as List<DonHang> ?? new List<DonHang>();
+}
+
+<div class="container mt-4 mb-5">
+    <h2 class="mb-4">Trung tâm Hỗ trợ & Bảo hành</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="row g-4">
+        <!-- Form gửi yêu cầu -->
+        <div class="col-md-5">
+            <form asp-action="Create" method="post" class="card p-4 shadow-sm">
+                <h5 class="mb-3">Gửi yêu cầu mới</h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Loại yêu cầu *</label>
+                    <select name="loaiYeuCau" class="form-select">
+                        <option value="Bảo hành linh kiện">Bảo hành linh kiện</option>
+                        <option value="Tư vấn kỹ thuật / Build PC">Tư vấn kỹ thuật / Build PC</option>
+                        <option value="Khiếu nại / Hỏi đáp đơn hàng">Khiếu nại / Hỏi đáp đơn hàng</option>
+                        <option value="Đổi trả sản phẩm">Đổi trả sản phẩm</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Đơn hàng liên quan (tùy chọn)</label>
+                    <select name="maDonHang" class="form-select">
+                        <option value="">-- Không gắn đơn hàng --</option>
+                        @foreach (var dh in myOrders)
+                        {
+                            <option value="@dh.MaDonHang">Đơn #@dh.MaDonHang - @dh.NgayDat.ToString("dd/MM/yyyy") (@dh.TongTien.ToString("N0") đ)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Nội dung chi tiết *</label>
+                    <textarea name="noiDung" class="form-control" rows="4" placeholder="Mô tả tình trạng linh kiện hoặc vấn đề bạn cần hỗ trợ..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Gửi yêu cầu</button>
+            </form>
+        </div>
+
+        <!-- Danh sách yêu cầu đã gửi -->
+        <div class="col-md-7">
+            <h5 class="mb-3">Lịch sử yêu cầu của bạn (@Model.Count())</h5>
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info">Bạn chưa gửi yêu cầu hỗ trợ nào.</div>
+            }
+            else
+            {
+                foreach (var yc in Model)
+                {
+                    string badge = yc.TrangThaiXuLy switch
+                    {
+                        "Đã giải quyết" => "bg-success",
+                        "Đang xử lý" => "bg-primary",
+                        "Từ chối" => "bg-danger",
+                        _ => "bg-warning text-dark"
+                    };
+
+                    <div class="card mb-3 shadow-sm">
+                        <div class="card-header d-flex justify-content-between align-items-center bg-light">
+                            <div>
+                                <strong>#@yc.MaYeuCau - @yc.LoaiYeuCau</strong>
+                                @if (yc.MaDonHang.HasValue)
+                                {
+                                    <span class="badge bg-secondary ms-1">Đơn #@yc.MaDonHang</span>
+                                }
+                            </div>
+                            <span class="badge @badge">@yc.TrangThaiXuLy</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-1">@yc.NoiDung</p>
+                            <small class="text-muted">Gửi lúc: @yc.NgayGui.ToString("dd/MM/yyyy HH:mm")</small>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

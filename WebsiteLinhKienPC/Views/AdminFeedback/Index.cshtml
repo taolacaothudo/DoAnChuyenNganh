@@ -1,0 +1,127 @@
+﻿@using WebsiteLinhKienPC.Models
+@{
+    ViewData["Title"] = "Quản lý Đánh giá & Yêu cầu hỗ trợ";
+    string activeTab = ViewBag.ActiveTab ?? "hotro";
+    var yeuCaus = ViewBag.YeuCaus as List<YeuCauHoTro> ?? new List<YeuCauHoTro>();
+    var danhGias = ViewBag.DanhGias as List<DanhGia> ?? new List<DanhGia>();
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Quản lý Đánh giá & Yêu cầu hỗ trợ</h3>
+        <a asp-controller="AdminProduct" asp-action="Index" class="btn btn-outline-secondary">← Quản lý Sản phẩm</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link @(activeTab == "hotro" ? "active fw-bold" : "")" data-bs-toggle="tab" data-bs-target="#tab-hotro" type="button">
+                Yêu cầu hỗ trợ (@yeuCaus.Count)
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link @(activeTab == "danhgia" ? "active fw-bold" : "")" data-bs-toggle="tab" data-bs-target="#tab-danhgia" type="button">
+                Đánh giá sản phẩm (@danhGias.Count)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB 1: YÊU CẦU HỖ TRỢ -->
+        <div class="tab-pane fade @(activeTab == "hotro" ? "show active" : "")" id="tab-hotro">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Khách hàng</th>
+                            <th>Loại & Đơn hàng</th>
+                            <th>Nội dung</th>
+                            <th>Ngày gửi</th>
+                            <th style="width: 240px;">Xử lý</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var yc in yeuCaus)
+                        {
+                            <tr>
+                                <td><strong>#@yc.MaYeuCau</strong></td>
+                                <td>
+                                    <div class="fw-bold">@yc.MaNguoiDungNavigation?.HoTen</div>
+                                    <small class="text-muted">@yc.MaNguoiDungNavigation?.Email</small>
+                                </td>
+                                <td>
+                                    <div>@yc.LoaiYeuCau</div>
+                                    @if (yc.MaDonHang.HasValue)
+                                    {
+                                        <a asp-controller="AdminOrder" asp-action="Details" asp-route-id="@yc.MaDonHang" class="badge bg-info text-dark text-decoration-none">
+                                            Đơn #@yc.MaDonHang
+                                        </a>
+                                    }
+                                </td>
+                                <td>@yc.NoiDung</td>
+                                <td>@yc.NgayGui.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <form asp-action="UpdateSupportStatus" method="post" class="d-flex gap-1">
+                                        <input type="hidden" name="maYeuCau" value="@yc.MaYeuCau" />
+                                        <select name="trangThaiXuLy" class="form-select form-select-sm">
+                                            <option value="Chờ xử lý" selected="@(yc.TrangThaiXuLy == "Chờ xử lý")">Chờ xử lý</option>
+                                            <option value="Đang xử lý" selected="@(yc.TrangThaiXuLy == "Đang xử lý")">Đang xử lý</option>
+                                            <option value="Đã giải quyết" selected="@(yc.TrangThaiXuLy == "Đã giải quyết")">Đã giải quyết</option>
+                                            <option value="Từ chối" selected="@(yc.TrangThaiXuLy == "Từ chối")">Từ chối</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 2: ĐÁNH GIÁ SẢN PHẨM -->
+        <div class="tab-pane fade @(activeTab == "danhgia" ? "show active" : "")" id="tab-danhgia">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Khách hàng</th>
+                            <th>Số sao</th>
+                            <th>Bình luận</th>
+                            <th>Ngày gửi</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var dg in danhGias)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Home" asp-action="Details" asp-route-id="@dg.MaSanPham" class="text-decoration-none fw-bold">
+                                        @dg.MaSanPhamNavigation?.TenSanPham
+                                    </a>
+                                </td>
+                                <td>@dg.MaNguoiDungNavigation?.HoTen</td>
+                                <td class="text-warning fw-bold">@dg.SoSao ★</td>
+                                <td>@dg.BinhLuan</td>
+                                <td>@dg.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-center">
+                                    <form asp-action="DeleteReview" method="post" onsubmit="return confirm('Xóa đánh giá này?');">
+                                        <input type="hidden" name="maDanhGia" value="@dg.MaDanhGia" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

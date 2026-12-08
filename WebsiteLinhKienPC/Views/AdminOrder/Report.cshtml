@@ -1,0 +1,113 @@
+﻿@model IEnumerable<WebsiteLinhKienPC.Models.DonHang>
+@using WebsiteLinhKienPC.Controllers
+@{
+    ViewData["Title"] = "Báo cáo Thống kê Doanh thu";
+    int selectedYear = ViewBag.SelectedYear ?? DateTime.Now.Year;
+    int? selectedMonth = ViewBag.SelectedMonth;
+    decimal tongDoanhThu = ViewBag.TongDoanhThu ?? 0m;
+    var topProducts = ViewBag.TopProducts as List<TopProductStat> ?? new List<TopProductStat>();
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Báo cáo Thống kê Doanh thu</h3>
+        <a asp-action="Index" class="btn btn-outline-secondary">← Quản lý Đơn hàng</a>
+    </div>
+
+    <!-- Bộ lọc Tháng / Năm -->
+    <form asp-action="Report" method="get" class="card p-3 mb-4 bg-light">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Tháng</label>
+                <select name="thang" class="form-select">
+                    <option value="">-- Cả năm @selectedYear --</option>
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        <option value="@m" selected="@(selectedMonth == m)">Tháng @m</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Năm</label>
+                <input type="number" name="nam" value="@selectedYear" min="2020" max="2035" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">Xem báo cáo</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- 4 Thẻ chỉ số tổng quan -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-danger h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="small">Tổng doanh thu ghi nhận</div>
+                    <h4 class="fw-bold mt-2 mb-0">@tongDoanhThu.ToString("N0") đ</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-primary h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="small">Tổng số đơn hợp lệ</div>
+                    <h4 class="fw-bold mt-2 mb-0">@ViewBag.TongSoDon đơn</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="small">Đơn đã giao hoàn thành</div>
+                    <h4 class="fw-bold mt-2 mb-0">@ViewBag.DonHoanThanh đơn</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-dark bg-warning h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="small">Tổng linh kiện bán ra</div>
+                    <h4 class="fw-bold mt-2 mb-0">@ViewBag.TongSanPhamBanRa sản phẩm</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top 5 linh kiện bán chạy -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white fw-bold">Top 5 linh kiện bán chạy nhất</div>
+        <div class="table-responsive">
+            <table class="table table-bordered mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Tên linh kiện</th>
+                        <th class="text-center">Số lượng đã bán</th>
+                        <th class="text-end">Doanh thu mang lại</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!topProducts.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">Chưa có dữ liệu bán hàng trong khoảng thời gian này.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        int rank = 1;
+                        foreach (var p in topProducts)
+                        {
+                            <tr>
+                                <td><strong>@(rank++)</strong></td>
+                                <td>@p.TenSanPham</td>
+                                <td class="text-center fw-bold">@p.SoLuongBan</td>
+                                <td class="text-end text-danger fw-bold">@p.DoanhThu.ToString("N0") đ</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

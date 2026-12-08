@@ -1,0 +1,129 @@
+﻿@model List<WebsiteLinhKienPC.Models.CartItem>
+@{
+    ViewData["Title"] = "Giỏ hàng của bạn";
+    decimal tongTien = Model.Sum(x => x.ThanhTien);
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Giỏ hàng của bạn</h2>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center py-4">
+            <p class="mb-3">Giỏ hàng đang trống.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary me-2">Tiếp tục mua sắm</a>
+            <a asp-controller="BuildPc" asp-action="Index" class="btn btn-outline-primary">Xây dựng cấu hình PC</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th class="text-end" style="width: 16%;">Đơn giá</th>
+                        <th class="text-center" style="width: 16%;">Số lượng</th>
+                        <th class="text-end" style="width: 18%;">Thành tiền</th>
+                        <th class="text-center" style="width: 10%;">Xóa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    @if (!string.IsNullOrEmpty(item.HinhAnh))
+                                    {
+                                        <img src="~/images/products/@item.HinhAnh" alt="@item.TenSanPham"
+                                             style="width: 55px; height: 55px; object-fit: contain;" class="border rounded p-1" />
+                                    }
+                                    <a asp-controller="Home" asp-action="Details" asp-route-id="@item.MaSanPham"
+                                       class="fw-bold text-decoration-none text-dark">@item.TenSanPham</a>
+                                </div>
+                            </td>
+                            <td class="text-end">@item.GiaBan.ToString("N0") đ</td>
+                            <td class="text-center">
+                                <div class="input-group input-group-sm justify-content-center" style="width: 110px; margin: 0 auto;">
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            onclick="changeQty(@item.MaSanPham, -1)">
+                                        -
+                                    </button>
+                                    <input type="number" id="qty-@item.MaSanPham" value="@item.SoLuong" min="1"
+                                           class="form-control text-center"
+                                           onchange="updateCart(@item.MaSanPham, this.value)" />
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            onclick="changeQty(@item.MaSanPham, 1)">
+                                        +
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="text-end fw-bold text-danger" id="subtotal-@item.MaSanPham">
+                                @item.ThanhTien.ToString("N0") đ
+                            </td>
+                            <td class="text-center">
+                                <form asp-action="Remove" method="post">
+                                    <input type="hidden" name="maSanPham" value="@item.MaSanPham" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card p-4 bg-light mt-3 d-flex flex-md-row justify-content-between align-items-center">
+            <div>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">← Tiếp tục mua sắm</a>
+            </div>
+            <div class="text-md-end mt-3 mt-md-0">
+                <h4 class="mb-2">Tạm tính: <span class="text-danger fw-bold" id="cart-total">@tongTien.ToString("N0") đ</span></h4>
+                <p class="small text-muted mb-2">Miễn phí vận chuyển cho đơn hàng từ 5.000.000 đ</p>
+                <a asp-action="Checkout" class="btn btn-danger btn-lg px-4">Tiến hành đặt hàng</a>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    function changeQty(maSanPham, delta) {
+        const input = document.getElementById('qty-' + maSanPham);
+        let newQty = (parseInt(input.value) || 1) + delta;
+        if (newQty < 1) newQty = 1;
+        input.value = newQty;
+        updateCart(maSanPham, newQty);
+    }
+
+    async function updateCart(maSanPham, soLuong) {
+        const formData = new URLSearchParams();
+        formData.append('maSanPham', maSanPham);
+        formData.append('soLuong', soLuong);
+
+        const response = await fetch('/Cart/UpdateQuantityAjax', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            document.getElementById('qty-' + maSanPham).value = data.soLuong;
+            document.getElementById('subtotal-' + maSanPham).innerText = data.thanhTien;
+            document.getElementById('cart-total').innerText = data.tongTien;
+            if (data.warning) {
+                alert(data.warning);
+            }
+        }
+    }
+</script>

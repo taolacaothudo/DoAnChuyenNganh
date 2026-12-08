@@ -1,0 +1,186 @@
+﻿@using WebsiteLinhKienPC.Models
+@{
+    ViewData["Title"] = "Xây dựng cấu hình PC & Báo giá";
+    var danhMucs = ViewBag.DanhMucs as List<DanhMuc> ?? new List<DanhMuc>();
+    var allProducts = ViewBag.AllProducts as List<SanPham> ?? new List<SanPham>();
+    var selectedProducts = ViewBag.SelectedProducts as Dictionary<int, SanPham> ?? new Dictionary<int, SanPham>();
+    decimal tongTien = ViewBag.TongTien ?? 0m;
+    var warnings = ViewBag.Warnings as List<string> ?? new List<string>();
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1">Xây dựng cấu hình máy tính (Build PC)</h2>
+            <p class="text-muted mb-0">Chọn từng linh kiện bên dưới để nhận báo giá tự động và kiểm tra tương thích.</p>
+        </div>
+        <div class="d-flex gap-2 d-print-none">
+            <button type="button" class="btn btn-outline-dark" onclick="window.print()">In / Xuất báo giá</button>
+            <form asp-action="Clear" method="post" onsubmit="return confirm('Xóa toàn bộ cấu hình đang chọn?');">
+                <button type="submit" class="btn btn-outline-danger">Làm mới</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cảnh báo tương thích -->
+    @if (warnings.Any())
+    {
+        <div class="alert alert-warning">
+            <strong>Lưu ý tương thích linh kiện:</strong>
+            <ul class="mb-0 mt-1">
+                @foreach (var w in warnings)
+                {
+                    <li>@w</li>
+                }
+            </ul>
+        </div>
+    }
+    else if (selectedProducts.Count >= 2)
+    {
+        <div class="alert alert-success">
+            Các linh kiện đã chọn hiện tương thích tốt với nhau.
+        </div>
+    }
+
+    <!-- Bảng chọn linh kiện theo danh mục -->
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 18%;">Danh mục</th>
+                        <th>Linh kiện đã chọn</th>
+                        <th style="width: 18%;" class="text-end">Đơn giá</th>
+                        <th style="width: 18%;" class="text-center d-print-none">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var dm in danhMucs)
+                    {
+                        var hasSelected = selectedProducts.TryGetValue(dm.MaDanhMuc, out var sp);
+                        <tr>
+                            <td class="fw-bold bg-light">@dm.TenDanhMuc</td>
+                            <td>
+                                @if (hasSelected && sp != null)
+                                {
+                                    <div class="d-flex align-items-center gap-3">
+                                        @if (!string.IsNullOrEmpty(sp.HinhAnh))
+                                        {
+                                            <img src="~/images/products/@sp.HinhAnh" alt="@sp.TenSanPham"
+                                                 style="width: 55px; height: 55px; object-fit: contain;" class="border rounded p-1" />
+                                        }
+                                        <div>
+                                            <a asp-controller="Home" asp-action="Details" asp-route-id="@sp.MaSanPham"
+                                               class="fw-bold text-decoration-none text-dark">@sp.TenSanPham</a>
+                                            <div class="small text-muted">
+                                                Hãng: @sp.MaThuongHieuNavigation?.TenThuongHieu | Bảo hành: @sp.ThoiGianBaoHanh tháng
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fst-italic">Chưa chọn @dm.TenDanhMuc</span>
+                                }
+                            </td>
+                            <td class="text-end fw-bold text-danger">
+                                @(hasSelected && sp != null ? $"{sp.GiaBan:N0} đ" : "0 đ")
+                            </td>
+                            <td class="text-center d-print-none">
+                                <button type="button" class="btn btn-sm @(hasSelected ? "btn-outline-primary" : "btn-primary")"
+                                        data-bs-toggle="modal" data-bs-target="#modal-dm-@dm.MaDanhMuc">
+                                    @(hasSelected ? "Đổi" : "+ Chọn")
+                                </button>
+                                @if (hasSelected)
+                                {
+                                    <form asp-action="RemoveProduct" method="post" class="d-inline">
+                                        <input type="hidden" name="maDanhMuc" value="@dm.MaDanhMuc" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Khung Tổng báo giá & Chuyển sang Giỏ hàng -->
+    <div class="card p-4 bg-light shadow-sm d-flex flex-md-row justify-content-between align-items-center">
+        <div>
+            <span class="text-muted">Số lượng linh kiện đã chọn: <strong>@selectedProducts.Count</strong></span>
+            <h3 class="mb-0 mt-1">
+                Tổng chi phí dự kiến: <span class="text-danger fw-bold">@tongTien.ToString("N0") đ</span>
+            </h3>
+        </div>
+
+        <div class="mt-3 mt-md-0 d-print-none">
+            @if (selectedProducts.Any())
+            {
+                <form asp-controller="Cart" asp-action="AddBuildToCart" method="post">
+                    <button type="submit" class="btn btn-danger btn-lg px-4">
+                        Thêm toàn bộ vào Giỏ hàng
+                    </button>
+                </form>
+            }
+            else
+            {
+                <button class="btn btn-secondary btn-lg px-4" disabled>Thêm toàn bộ vào Giỏ hàng</button>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CHỌN LINH KIỆN CHO TỪNG DANH MỤC -->
+@foreach (var dm in danhMucs)
+{
+    var spTheoDanhMuc = allProducts.Where(s => s.MaDanhMuc == dm.MaDanhMuc).ToList();
+    <div class="modal fade" id="modal-dm-@dm.MaDanhMuc" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Chọn linh kiện: @dm.TenDanhMuc</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!spTheoDanhMuc.Any())
+                    {
+                        <p class="text-muted text-center my-3">Hiện chưa có sản phẩm còn hàng trong danh mục này.</p>
+                    }
+                    else
+                    {
+                        <div class="list-group">
+                            @foreach (var item in spTheoDanhMuc)
+                            {
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center gap-3">
+                                        @if (!string.IsNullOrEmpty(item.HinhAnh))
+                                        {
+                                            <img src="~/images/products/@item.HinhAnh" alt="@item.TenSanPham"
+                                                 style="width: 50px; height: 50px; object-fit: contain;" />
+                                        }
+                                        <div>
+                                            <div class="fw-bold">@item.TenSanPham</div>
+                                            <small class="text-muted">
+                                                Hãng: @item.MaThuongHieuNavigation?.TenThuongHieu | Tồn kho: @item.SoLuongTon
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="text-end ms-3">
+                                        <div class="text-danger fw-bold mb-1">@item.GiaBan.ToString("N0") đ</div>
+                                        <form asp-action="SelectProduct" method="post">
+                                            <input type="hidden" name="maDanhMuc" value="@dm.MaDanhMuc" />
+                                            <input type="hidden" name="maSanPham" value="@item.MaSanPham" />
+                                            <button type="submit" class="btn btn-sm btn-primary">Chọn</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}

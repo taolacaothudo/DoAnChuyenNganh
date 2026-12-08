@@ -1,0 +1,31 @@
+﻿@model WebsiteLinhKienPC.Models.DonHang
+@{
+    ViewData["Title"] = "Đặt hàng thành công";
+}
+
+<div class="container mt-5 text-center" style="max-width: 600px;">
+    <div class="card p-5 shadow-sm">
+        <h2 class="text-success mb-3">Đặt hàng thành công!</h2>
+        <p class="mb-2">Mã đơn hàng của bạn: <strong>#@Model.MaDonHang</strong></p>
+        <p class="mb-2">Tổng thanh toán: <strong class="text-danger">@Model.TongTien.ToString("N0") đ</strong></p>
+
+        @if (Model.PhuongThucTt == "Chuyển khoản")
+        {
+            <p class="text-muted mb-4">
+                Hệ thống đã ghi nhận thông báo chuyển khoản của bạn (<strong>@Model.TrangThaiTt</strong>).
+                Quản trị viên sẽ sớm đối soát và xác nhận thanh toán trước khi giao hàng.
+            </p>
+        }
+        else
+        {
+            <p class="text-muted mb-4">
+                Đơn hàng đang ở trạng thái <strong>@Model.TrangThaiVc</strong>. Nhân viên sẽ sớm liên hệ giao hàng cho bạn.
+            </p>
+        }
+
+        <div class="d-flex justify-content-center gap-2">
+            <a asp-action="MyOrders" class="btn btn-primary">Xem đơn hàng của tôi</a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Về trang chủ</a>
+        </div>
+    </div>
+</div>

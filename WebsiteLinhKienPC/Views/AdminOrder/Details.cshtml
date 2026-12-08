@@ -1,0 +1,117 @@
+﻿@model WebsiteLinhKienPC.Models.DonHang
+@{
+    ViewData["Title"] = $"Chi tiết đơn hàng #{Model.MaDonHang}";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Chi tiết đơn hàng #@Model.MaDonHang</h3>
+        <a asp-action="Index" class="btn btn-outline-secondary">← Quay lại danh sách</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <!-- Banner duyệt nhanh nếu khách vừa báo đã chuyển khoản -->
+    @if (Model.TrangThaiTt == "Chờ xác nhận thanh toán")
+    {
+        <div class="alert alert-warning d-flex justify-content-between align-items-center shadow-sm">
+            <div>
+                <strong>Khách hàng đã báo chuyển khoản!</strong>
+                Vui lòng kiểm tra tài khoản ngân hàng (nội dung <code>THANHTOAN DH@Model.MaDonHang</code>, số tiền <strong>@Model.TongTien.ToString("N0") đ</strong>) rồi xác nhận.
+            </div>
+            <form asp-action="ConfirmPaymentReceived" method="post" class="ms-3">
+                <input type="hidden" name="id" value="@Model.MaDonHang" />
+                <button type="submit" class="btn btn-success fw-bold">Xác nhận đã nhận tiền</button>
+            </form>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Thông tin khách hàng & Sản phẩm -->
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light fw-bold">Thông tin giao hàng</div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>Khách hàng:</strong> @Model.MaNguoiDungNavigation?.HoTen (@Model.MaNguoiDungNavigation?.Email)</p>
+                    <p class="mb-1"><strong>Số điện thoại nhận:</strong> @Model.SdtNguoiNhan</p>
+                    <p class="mb-1"><strong>Địa chỉ giao hàng:</strong> @Model.DiaChiGiao</p>
+                    <p class="mb-1"><strong>Ngày đặt:</strong> @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</p>
+                    <p class="mb-0"><strong>Phương thức thanh toán:</strong> @Model.PhuongThucTt</p>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-light fw-bold">Danh sách linh kiện đặt mua</div>
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tên linh kiện</th>
+                                <th class="text-center">SL</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ct in Model.ChiTietDonHangs)
+                            {
+                                <tr>
+                                    <td>@ct.MaSanPhamNavigation?.TenSanPham</td>
+                                    <td class="text-center">@ct.SoLuong</td>
+                                    <td class="text-end">@ct.DonGia.ToString("N0") đ</td>
+                                    <td class="text-end fw-bold">@((ct.DonGia * ct.SoLuong).ToString("N0")) đ</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text-end">Phí vận chuyển:</td>
+                                <td class="text-end">@Model.PhiVanChuyen.ToString("N0") đ</td>
+                            </tr>
+                            <tr class="table-light">
+                                <td colspan="3" class="text-end fw-bold">Tổng thanh toán:</td>
+                                <td class="text-end fw-bold text-danger fs-5">@Model.TongTien.ToString("N0") đ</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Khung cập nhật trạng thái -->
+        <div class="col-md-4">
+            <form asp-action="UpdateStatus" method="post" class="card p-4 shadow-sm">
+                <input type="hidden" name="id" value="@Model.MaDonHang" />
+                <h5 class="mb-3">Cập nhật trạng thái</h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Trạng thái thanh toán</label>
+                    <select name="trangThaiTt" class="form-select">
+                        <option value="Chưa thanh toán" selected="@(Model.TrangThaiTt == "Chưa thanh toán")">Chưa thanh toán</option>
+                        <option value="Chờ thanh toán" selected="@(Model.TrangThaiTt == "Chờ thanh toán")">Chờ thanh toán</option>
+                        <option value="Chờ xác nhận thanh toán" selected="@(Model.TrangThaiTt == "Chờ xác nhận thanh toán")">Chờ xác nhận thanh toán</option>
+                        <option value="Đã thanh toán" selected="@(Model.TrangThaiTt == "Đã thanh toán")">Đã thanh toán</option>
+                        <option value="Hết hạn thanh toán" selected="@(Model.TrangThaiTt == "Hết hạn thanh toán")">Hết hạn thanh toán</option>
+                        <option value="Đã hủy" selected="@(Model.TrangThaiTt == "Đã hủy")">Đã hủy</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Trạng thái vận chuyển</label>
+                    <select name="trangThaiVc" class="form-select">
+                        <option value="Chờ xác nhận" selected="@(Model.TrangThaiVc == "Chờ xác nhận")">Chờ xác nhận</option>
+                        <option value="Đã xác nhận" selected="@(Model.TrangThaiVc == "Đã xác nhận")">Đã xác nhận</option>
+                        <option value="Đang giao hàng" selected="@(Model.TrangThaiVc == "Đang giao hàng")">Đang giao hàng</option>
+                        <option value="Hoàn thành" selected="@(Model.TrangThaiVc == "Hoàn thành")">Hoàn thành</option>
+                        <option value="Đã hủy" selected="@(Model.TrangThaiVc == "Đã hủy")">Đã hủy (hoàn tồn kho)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Lưu cập nhật</button>
+            </form>
+        </div>
+    </div>
+</div>

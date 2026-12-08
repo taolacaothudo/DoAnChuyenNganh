@@ -1,0 +1,85 @@
+﻿@using WebsiteLinhKienPC.Models
+@{
+    ViewData["Title"] = "Đặt mua hàng";
+    var cart = ViewBag.Cart as List<CartItem> ?? new List<CartItem>();
+    var user = ViewBag.User as NguoiDung;
+    decimal tamTinh = ViewBag.TamTinh ?? 0m;
+    decimal phiShip = ViewBag.PhiShip ?? 0m;
+    decimal tongTien = ViewBag.TongTien ?? 0m;
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Xác nhận đặt mua hàng</h2>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="row g-4">
+        <!-- Cột trái: Form thông tin giao hàng -->
+        <div class="col-md-7">
+            <form asp-action="Checkout" method="post" class="card p-4 shadow-sm">
+                <h5 class="mb-3">Thông tin nhận hàng</h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Người nhận</label>
+                    <input type="text" class="form-control" value="@user?.HoTen" readonly />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Số điện thoại nhận hàng *</label>
+                    <input type="text" name="soDienThoai" class="form-control" value="@user?.SoDienThoai" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Địa chỉ giao hàng *</label>
+                    <input type="text" name="diaChiGiao" class="form-control" value="@user?.DiaChi" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Phương thức thanh toán *</label>
+                    <select name="phuongThucThanhToan" class="form-select">
+                        <option value="COD">Thanh toán khi nhận hàng (COD)</option>
+                        <option value="Chuyển khoản">Chuyển khoản ngân hàng</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Ghi chú (tùy chọn)</label>
+                    <textarea name="ghiChu" class="form-control" rows="2" placeholder="VD: Giao giờ hành chính, lắp ráp sẵn bộ PC..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-danger btn-lg w-100 mt-2">Xác nhận đặt hàng</button>
+            </form>
+        </div>
+
+        <!-- Cột phải: Tóm tắt đơn hàng -->
+        <div class="col-md-5">
+            <div class="card p-4 bg-light shadow-sm">
+                <h5 class="mb-3">Đơn hàng của bạn (@cart.Count sản phẩm)</h5>
+                <ul class="list-group mb-3">
+                    @foreach (var item in cart)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold small">@item.TenSanPham</div>
+                                <small class="text-muted">SL: @item.SoLuong x @item.GiaBan.ToString("N0") đ</small>
+                            </div>
+                            <span class="fw-bold">@item.ThanhTien.ToString("N0") đ</span>
+                        </li>
+                    }
+                </ul>
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Tạm tính:</span>
+                    <span>@tamTinh.ToString("N0") đ</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Phí vận chuyển:</span>
+                    <span>@(phiShip == 0 ? "Miễn phí" : $"{phiShip:N0} đ")</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5 fw-bold text-danger">
+                    <span>Tổng thanh toán:</span>
+                    <span>@tongTien.ToString("N0") đ</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

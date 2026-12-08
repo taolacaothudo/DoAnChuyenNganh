@@ -1,0 +1,47 @@
+﻿@model WebsiteLinhKienPC.Models.SanPham
+@using WebsiteLinhKienPC.Models
+@{
+    ViewData["Title"] = Model.TenSanPham;
+    var thongSos = ViewBag.ThongSos as List<ThongSoKyThuat> ?? new List<ThongSoKyThuat>();
+    var danhGias = ViewBag.DanhGias as List<DanhGia> ?? new List<DanhGia>();
+    double diemTb = ViewBag.DiemTrungBinh ?? 0;
+}
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item">
+                <a asp-action="Index" asp-route-maDanhMuc="@Model.MaDanhMuc">@Model.MaDanhMucNavigation?.TenDanhMuc</a>
+            </li>
+            <li class="breadcrumb-item active">@Model.TenSanPham</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Cột trái: Ảnh sản phẩm -->
+        <div class="col-md-5">
+            <div class="card p-4 text-center shadow-sm">
+                @if (!string.IsNullOrEmpty(Model.HinhAnh))
+                {
+                    <img src="~/images/products/@Model.HinhAnh" alt="@Model.TenSanPham"
+                         class="img-fluid" style="max-height: 360px; object-fit: contain;" />
+                }
+                else
+                {
+                    <div class="py-5 text-muted bg-light rounded">Chưa có hình ảnh</div>
+                }
+            </div>
+        </div>
+
+        <!-- Cột phải: Thông tin & Mua hàng -->
+        <div class="col-md-7">
+            <h3>@Model.TenSanPham</h3>
+            <p class="text-muted mb-2">
+                Thương hiệu: <strong>@Model.MaThuongHieuNavigation?.TenThuongHieu</strong> |
+                Danh mục: <strong>@Model.MaDanhMucNavigation?.TenDanhMuc</strong>
+            </p>
+
+            <h2 class="text-danger fw-bold my-3">@Model.GiaBan.ToString("N0") đ</h2>
+
+            <ul

@@ -1,0 +1,117 @@
+﻿@model IEnumerable<WebsiteLinhKienPC.Models.NguoiDung>
+@using WebsiteLinhKienPC.Models
+@{
+    ViewData["Title"] = "Quản lý Tài khoản & Phân quyền";
+    var vaiTros = ViewBag.VaiTros as List<VaiTro> ?? new List<VaiTro>();
+    int currentUserId = ViewBag.CurrentUserId ?? 0;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Quản lý Tài khoản & Phân quyền</h3>
+        <a asp-controller="AdminProduct" asp-action="Index" class="btn btn-outline-secondary">← Quản lý Sản phẩm</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <!-- Tìm kiếm & Lọc vai trò -->
+    <form asp-action="Index" method="get" class="card p-3 mb-4 bg-light">
+        <div class="row g-2">
+            <div class="col-md-5">
+                <input type="text" name="tuKhoa" value="@ViewBag.TuKhoa" class="form-control" placeholder="Tìm theo họ tên, email, SĐT..." />
+            </div>
+            <div class="col-md-4">
+                <select name="maVaiTro" class="form-select">
+                    <option value="">-- Tất cả vai trò --</option>
+                    @foreach (var vt in vaiTros)
+                    {
+                        <option value="@vt.MaVaiTro" selected="@(ViewBag.MaVaiTro == vt.MaVaiTro)">@vt.TenVaiTro</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Tìm kiếm</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Họ tên & Email</th>
+                    <th>SĐT</th>
+                    <th>Ngày tạo</th>
+                    <th>Phân quyền</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    bool isSelf = u.MaNguoiDung == currentUserId;
+                    <tr>
+                        <td>#@u.MaNguoiDung</td>
+                        <td>
+                            <div class="fw-bold">@u.HoTen @(isSelf ? "(Bạn)" : "")</div>
+                            <small class="text-muted">@u.Email</small>
+                        </td>
+                        <td>@(u.SoDienThoai ?? "—")</td>
+                        <td>@u.NgayTao.ToString("dd/MM/yyyy")</td>
+                        <td style="width: 240px;">
+                            @if (isSelf)
+                            {
+                                <span class="badge bg-danger">@u.MaVaiTroNavigation?.TenVaiTro</span>
+                            }
+                            else
+                            {
+                                <form asp-action="UpdateRole" method="post" class="d-flex gap-1">
+                                    <input type="hidden" name="maNguoiDung" value="@u.MaNguoiDung" />
+                                    <select name="maVaiTro" class="form-select form-select-sm">
+                                        @foreach (var vt in vaiTros)
+                                        {
+                                            <option value="@vt.MaVaiTro" selected="@(u.MaVaiTro == vt.MaVaiTro)">@vt.TenVaiTro</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                                </form>
+                            }
+                        </td>
+                        <td>
+                            @if (u.TrangThai == 1)
+                            {
+                                <span class="badge bg-success">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Đã khóa</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (!isSelf)
+                            {
+                                <form asp-action="ToggleStatus" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xác nhận thay đổi trạng thái tài khoản này?');">
+                                    <input type="hidden" name="maNguoiDung" value="@u.MaNguoiDung" />
+                                    <button type="submit" class="btn btn-sm @(u.TrangThai == 1 ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(u.TrangThai == 1 ? "Khóa" : "Mở khóa")
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

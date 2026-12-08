@@ -1,0 +1,83 @@
+﻿@model IEnumerable<WebsiteLinhKienPC.Models.SanPham>
+@{
+    ViewData["Title"] = "Quản lý Sản phẩm";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h3 class="mb-0">Quản lý Linh kiện & Tồn kho</h3>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="AdminOrder" asp-action="Index" class="btn btn-outline-danger">Quản lý Đơn hàng</a>
+            <a asp-controller="AdminOrder" asp-action="Report" class="btn btn-outline-success">Thống kê doanh thu</a>
+            <a asp-controller="AdminCatalog" asp-action="Index" class="btn btn-outline-primary">Danh mục / Thương hiệu / NCC</a>
+            <a asp-controller="AdminUser" asp-action="Index" class="btn btn-outline-dark">Tài khoản & Phân quyền</a>
+            <a asp-controller="AdminFeedback" asp-action="Index" class="btn btn-outline-warning text-dark">Đánh giá & Hỗ trợ</a>
+            <a asp-action="Create" class="btn btn-primary">+ Thêm linh kiện mới</a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Error"]</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Ảnh</th>
+                    <th>Tên linh kiện</th>
+                    <th>Danh mục</th>
+                    <th>Thương hiệu</th>
+                    <th>Giá bán</th>
+                    <th>Tồn kho</th>
+                    <th>Trạng thái</th>
+                    <th style="width: 150px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center" style="width: 80px;">
+                            @if (!string.IsNullOrEmpty(item.HinhAnh))
+                            {
+                                <img src="~/images/products/@item.HinhAnh" alt="@item.TenSanPham" style="width: 60px; height: 60px; object-fit: cover;" class="rounded" />
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Chưa có ảnh</span>
+                            }
+                        </td>
+                        <td><strong>@item.TenSanPham</strong></td>
+                        <td>@item.MaDanhMucNavigation?.TenDanhMuc</td>
+                        <td>@item.MaThuongHieuNavigation?.TenThuongHieu</td>
+                        <td class="text-danger fw-bold">@item.GiaBan.ToString("N0") đ</td>
+                        <td>@item.SoLuongTon</td>
+                        <td>
+                            @if (item.TrangThai == 1)
+                            {
+                                <span class="badge bg-success">Đang bán</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Ngừng bán</span>
+                            }
+                        </td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@item.MaSanPham" class="btn btn-sm btn-warning">Sửa</a>
+                            <form asp-action="Delete" asp-route-id="@item.MaSanPham" method="post" class="d-inline"
+                                  onsubmit="return confirm('Bạn có chắc muốn xóa linh kiện này?');">
+                                <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

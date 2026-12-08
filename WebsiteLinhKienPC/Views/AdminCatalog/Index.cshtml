@@ -1,0 +1,192 @@
+﻿@using WebsiteLinhKienPC.Models
+@{
+    ViewData["Title"] = "Quản lý Danh mục, Thương hiệu & NCC";
+    string activeTab = ViewBag.ActiveTab ?? "danhmuc";
+    var danhMucs = ViewBag.DanhMucs as List<DanhMuc> ?? new List<DanhMuc>();
+    var thuongHieus = ViewBag.ThuongHieus as List<ThuongHieu> ?? new List<ThuongHieu>();
+    var nhaCungCaps = ViewBag.NhaCungCaps as List<NhaCungCap> ?? new List<NhaCungCap>();
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Quản lý Danh mục, Thương hiệu & Nhà cung cấp</h3>
+        <a asp-controller="AdminProduct" asp-action="Index" class="btn btn-outline-secondary">← Về Quản lý Sản phẩm</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <!-- Thanh chuyển 3 Tab -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link @(activeTab == "danhmuc" ? "active fw-bold" : "")" data-bs-toggle="tab" data-bs-target="#tab-danhmuc" type="button">
+                Danh mục (@danhMucs.Count)
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link @(activeTab == "thuonghieu" ? "active fw-bold" : "")" data-bs-toggle="tab" data-bs-target="#tab-thuonghieu" type="button">
+                Thương hiệu (@thuongHieus.Count)
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link @(activeTab == "ncc" ? "active fw-bold" : "")" data-bs-toggle="tab" data-bs-target="#tab-ncc" type="button">
+                Nhà cung cấp (@nhaCungCaps.Count)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB 1: DANH MỤC -->
+        <div class="tab-pane fade @(activeTab == "danhmuc" ? "show active" : "")" id="tab-danhmuc">
+            <form asp-action="CreateCategory" method="post" class="card p-3 mb-4 bg-light">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label">Tên danh mục *</label>
+                        <input type="text" name="tenDanhMuc" class="form-control" placeholder="VD: Tản nhiệt, Màn hình..." required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Mô tả</label>
+                        <input type="text" name="moTa" class="form-control" placeholder="Mô tả ngắn gọn" />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">+ Thêm</button>
+                    </div>
+                </div>
+            </form>
+
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 80px;">Mã</th>
+                        <th>Tên danh mục</th>
+                        <th>Mô tả</th>
+                        <th style="width: 100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in danhMucs)
+                    {
+                        <tr>
+                            <td>@item.MaDanhMuc</td>
+                            <td><strong>@item.TenDanhMuc</strong></td>
+                            <td>@item.MoTa</td>
+                            <td>
+                                <form asp-action="DeleteCategory" asp-route-id="@item.MaDanhMuc" method="post" onsubmit="return confirm('Xóa danh mục này?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TAB 2: THƯƠNG HIỆU -->
+        <div class="tab-pane fade @(activeTab == "thuonghieu" ? "show active" : "")" id="tab-thuonghieu">
+            <form asp-action="CreateBrand" method="post" class="card p-3 mb-4 bg-light">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label">Tên thương hiệu *</label>
+                        <input type="text" name="tenThuongHieu" class="form-control" placeholder="VD: Gigabyte, DeepCool..." required />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">Quốc gia</label>
+                        <input type="text" name="quocGia" class="form-control" placeholder="VD: Đài Loan, Mỹ..." />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">+ Thêm</button>
+                    </div>
+                </div>
+            </form>
+
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 80px;">Mã</th>
+                        <th>Tên thương hiệu</th>
+                        <th>Quốc gia</th>
+                        <th style="width: 100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in thuongHieus)
+                    {
+                        <tr>
+                            <td>@item.MaThuongHieu</td>
+                            <td><strong>@item.TenThuongHieu</strong></td>
+                            <td>@item.QuocGia</td>
+                            <td>
+                                <form asp-action="DeleteBrand" asp-route-id="@item.MaThuongHieu" method="post" onsubmit="return confirm('Xóa thương hiệu này?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TAB 3: NHÀ CUNG CẤP -->
+        <div class="tab-pane fade @(activeTab == "ncc" ? "show active" : "")" id="tab-ncc">
+            <form asp-action="CreateSupplier" method="post" class="card p-3 mb-4 bg-light">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">Tên công ty / NCC *</label>
+                        <input type="text" name="tenNcc" class="form-control" placeholder="VD: Công ty TNHH..." required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="text" name="soDienThoai" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Địa chỉ</label>
+                        <input type="text" name="diaChi" class="form-control" />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">+ Thêm</button>
+                    </div>
+                </div>
+            </form>
+
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 80px;">Mã</th>
+                        <th>Tên nhà cung cấp</th>
+                        <th>Số điện thoại</th>
+                        <th>Email</th>
+                        <th>Địa chỉ</th>
+                        <th style="width: 100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in nhaCungCaps)
+                    {
+                        <tr>
+                            <td>@item.MaNcc</td>
+                            <td><strong>@item.TenNcc</strong></td>
+                            <td>@item.SoDienThoai</td>
+                            <td>@item.Email</td>
+                            <td>@item.DiaChi</td>
+                            <td>
+                                <form asp-action="DeleteSupplier" asp-route-id="@item.MaNcc" method="post" onsubmit="return confirm('Xóa nhà cung cấp này?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

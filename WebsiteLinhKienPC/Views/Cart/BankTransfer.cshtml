@@ -1,0 +1,127 @@
+﻿@model WebsiteLinhKienPC.Models.DonHang
+@{
+    ViewData["Title"] = "Thanh toán chuyển khoản QR";
+    int giayConLai = ViewBag.GiayConLai ?? 1800;
+    string noiDungCk = $"THANHTOAN DH{Model.MaDonHang}";
+}
+
+<div class="container mt-4 mb-5" style="max-width: 820px;">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0">Thanh toán chuyển khoản - Đơn hàng #@Model.MaDonHang</h5>
+            <span class="badge bg-warning text-dark fs-6" id="countdown-badge">
+                Thời gian còn lại: <span id="countdown-timer">--:--</span>
+            </span>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4 align-items-center">
+                <!-- Cột trái: Mã QR -->
+                <div class="col-md-5 text-center">
+                    <div class="border rounded p-2 bg-light">
+                        <img src="~/images/qr-thanh-toan.jpg" alt="Mã QR chuyển khoản"
+                             class="img-fluid rounded" style="max-height: 360px;" />
+                    </div>
+                    <small class="text-muted d-block mt-2">Mở ứng dụng ngân hàng bất kỳ để quét mã VietQR</small>
+                </div>
+
+                <!-- Cột phải: Thông tin chuyển khoản & Nút xác nhận -->
+                <div class="col-md-7">
+                    <h5 class="mb-3">Thông tin chuyển khoản</h5>
+                    <table class="table table-bordered table-sm mb-3">
+                        <tbody>
+                            <tr>
+                                <th class="bg-light" style="width: 40%;">Ngân hàng</th>
+                                <td><strong>MB Bank</strong></td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Chủ tài khoản</th>
+                                <td><strong>NGUYEN BAO TOAN</strong></td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Số tài khoản</th>
+                                <td class="fw-bold text-primary">0375446326</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Số tiền cần chuyển</th>
+                                <td class="fw-bold text-danger fs-5">@Model.TongTien.ToString("N0") đ</td>
+                            </tr>
+                            <tr>
+                                <th class="bg-light">Nội dung chuyển khoản</th>
+                                <td>
+                                    <span class="fw-bold text-success">@noiDungCk</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary ms-2 py-0"
+                                            onclick="copyText('@noiDungCk')">
+                                        Copy
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="alert alert-info small mb-4">
+                        • Vui lòng nhập chính xác <strong>số tiền</strong> và <strong>nội dung chuyển khoản</strong>.<br />
+                        • Sau khi chuyển khoản thành công, hãy bấm nút <strong>"Đã thanh toán"</strong> bên dưới để hoàn tất đặt hàng. Quản trị viên sẽ kiểm tra và xác nhận thanh toán cho bạn.<br />
+                        • Đơn hàng sẽ tự động hủy nếu quá <strong>30 phút</strong> chưa thanh toán.
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <form asp-action="ConfirmPayment" method="post">
+                            <input type="hidden" name="id" value="@Model.MaDonHang" />
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                Đã thanh toán
+                            </button>
+                        </form>
+
+                        <form asp-action="CancelPendingOrder" method="post" id="cancel-form"
+                              onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng này?');">
+                            <input type="hidden" name="id" value="@Model.MaDonHang" />
+                            <input type="hidden" name="isExpired" id="is-expired-input" value="false" />
+                            <button type="submit" class="btn btn-outline-danger w-100">
+                                Hủy đơn hàng
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let remainingSeconds = @giayConLai;
+    const timerEl = document.getElementById('countdown-timer');
+    const badgeEl = document.getElementById('countdown-badge');
+
+    function updateTimerDisplay() {
+        const minutes = Math.floor(remainingSeconds / 60);
+        const seconds = remainingSeconds % 60;
+        timerEl.innerText = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+
+        // Dưới 5 phút đổi sang màu đỏ cảnh báo
+        if (remainingSeconds <= 300) {
+            badgeEl.classList.remove('bg-warning', 'text-dark');
+            badgeEl.classList.add('bg-danger', 'text-white');
+        }
+    }
+
+    updateTimerDisplay();
+
+    const interval = setInterval(() => {
+        remainingSeconds--;
+        if (remainingSeconds <= 0) {
+            clearInterval(interval);
+            timerEl.innerText = '00:00';
+            document.getElementById('is-expired-input').value = 'true';
+            document.getElementById('cancel-form').onsubmit = null;
+            document.getElementById('cancel-form').submit();
+        } else {
+            updateTimerDisplay();
+        }
+    }, 1000);
+
+    function copyText(text) {
+        navigator.clipboard.writeText(text);
+        alert('Đã sao chép nội dung: ' + text);
+    }
+</script>

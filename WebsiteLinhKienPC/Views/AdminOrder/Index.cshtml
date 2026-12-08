@@ -1,0 +1,118 @@
+﻿@model IEnumerable<WebsiteLinhKienPC.Models.DonHang>
+@{
+    ViewData["Title"] = "Quản lý Đơn hàng";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Quản lý Đơn hàng & Xác nhận thanh toán</h3>
+        <div class="d-flex gap-2">
+            <a asp-action="Report" class="btn btn-success">Thống kê doanh thu</a>
+            <a asp-controller="AdminProduct" asp-action="Index" class="btn btn-outline-secondary">← Quản lý Sản phẩm</a>
+        </div>
+    </div>
+
+    <!-- Thông báo nhanh các đơn cần xử lý -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="alert alert-warning d-flex justify-content-between align-items-center mb-0">
+                <span>Đơn chuyển khoản <strong>chờ xác nhận thanh toán</strong>: <strong>@ViewBag.ChoXacNhanTt</strong></span>
+                <a asp-action="Index" asp-route-trangThaiTt="Chờ xác nhận thanh toán" class="btn btn-sm btn-warning">Lọc ngay</a>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="alert alert-info d-flex justify-content-between align-items-center mb-0">
+                <span>Đơn hàng mới <strong>chờ xác nhận giao</strong>: <strong>@ViewBag.ChoXacNhanDon</strong></span>
+                <a asp-action="Index" asp-route-trangThaiVc="Chờ xác nhận" class="btn btn-sm btn-info">Lọc ngay</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bộ lọc trạng thái -->
+    <form asp-action="Index" method="get" class="card p-3 mb-4 bg-light">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Trạng thái thanh toán</label>
+                <select name="trangThaiTt" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Chờ thanh toán" selected="@(ViewBag.TrangThaiTt == "Chờ thanh toán")">Chờ thanh toán (QR)</option>
+                    <option value="Chờ xác nhận thanh toán" selected="@(ViewBag.TrangThaiTt == "Chờ xác nhận thanh toán")">Chờ xác nhận thanh toán</option>
+                    <option value="Đã thanh toán" selected="@(ViewBag.TrangThaiTt == "Đã thanh toán")">Đã thanh toán</option>
+                    <option value="Chưa thanh toán" selected="@(ViewBag.TrangThaiTt == "Chưa thanh toán")">Chưa thanh toán (COD)</option>
+                    <option value="Hết hạn thanh toán" selected="@(ViewBag.TrangThaiTt == "Hết hạn thanh toán")">Hết hạn thanh toán</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Trạng thái vận chuyển</label>
+                <select name="trangThaiVc" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Chờ xác nhận" selected="@(ViewBag.TrangThaiVc == "Chờ xác nhận")">Chờ xác nhận</option>
+                    <option value="Đã xác nhận" selected="@(ViewBag.TrangThaiVc == "Đã xác nhận")">Đã xác nhận</option>
+                    <option value="Đang giao hàng" selected="@(ViewBag.TrangThaiVc == "Đang giao hàng")">Đang giao hàng</option>
+                    <option value="Hoàn thành" selected="@(ViewBag.TrangThaiVc == "Hoàn thành")">Hoàn thành</option>
+                    <option value="Đã hủy" selected="@(ViewBag.TrangThaiVc == "Đã hủy")">Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Lọc đơn hàng</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </div>
+    </form>
+
+    <!-- Bảng danh sách đơn hàng -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã ĐH</th>
+                    <th>Khách hàng</th>
+                    <th>Ngày đặt</th>
+                    <th>PTTT</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th>Thanh toán</th>
+                    <th>Vận chuyển</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    string ttBadge = item.TrangThaiTt switch
+                    {
+                        "Đã thanh toán" => "bg-success",
+                        "Chờ xác nhận thanh toán" => "bg-warning text-dark",
+                        "Chờ thanh toán" => "bg-info text-dark",
+                        "Hết hạn thanh toán" or "Đã hủy" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+
+                    string vcBadge = item.TrangThaiVc switch
+                    {
+                        "Hoàn thành" => "bg-success",
+                        "Đang giao hàng" => "bg-primary",
+                        "Đã xác nhận" => "bg-info text-dark",
+                        "Đã hủy" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+
+                    <tr>
+                        <td><strong>#@item.MaDonHang</strong></td>
+                        <td>
+                            <div class="fw-bold">@item.MaNguoiDungNavigation?.HoTen</div>
+                            <small class="text-muted">@item.SdtNguoiNhan</small>
+                        </td>
+                        <td>@item.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@item.PhuongThucTt</td>
+                        <td class="text-end fw-bold text-danger">@item.TongTien.ToString("N0") đ</td>
+                        <td><span class="badge @ttBadge">@item.TrangThaiTt</span></td>
+                        <td><span class="badge @vcBadge">@item.TrangThaiVc</span></td>
+                        <td class="text-center">
+                            <a asp-action="Details" asp-route-id="@item.MaDonHang" class="btn btn-sm btn-primary">Xử lý</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
